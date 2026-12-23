@@ -1,0 +1,87 @@
+.intro-dialogue {
+  position: absolute;
+  z-index: 8;
+  bottom: calc(clamp(20px, 5vh, 52px) + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(90%, 604px);
+  pointer-events: auto;
+  color: #402817;
+  background: #f8e6c4;
+  border: 3px solid #744426;
+  box-shadow:
+    inset 0 4px #fff5dc, inset 0 -5px #efd3a0,
+    0 0 0 3px #d7b57a,
+    0 0 0 6px #925132,
+    0 0 0 9px #43251c,
+    0 6px 0 9px #39211d55;
+  padding: 30px 26px 16px;
+}
+
+.intro-name {
+  position: absolute;
+  right: 17px;
+  top: -24px;
+  margin: 0;
+  padding: 7px 16px;
+  color: #37232b;
+  background: #ffcd72;
+  border: 3px solid #35222b;
+  box-shadow: inset 0 3px #ffe6a7, inset 0 -4px #cd8040, 0 3px #744426;
+  font: 400 1.05rem/1.25 var(--font-pixel), monospace;
+}
+
+.intro-text {
+  margin: 0;
+  font: 500 clamp(1.1rem, 2.3vw, 1.3rem)/1.36 var(--font-archive), sans-serif;
+  text-wrap: pretty;
+}
+
+.intro-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 15px;
+}
+
+.intro-actions button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 16px 8px;
+  min-height: 44px;
+  background: #ffbf51;
+  border: 3px solid #59301b;
+  box-shadow: inset 0 3px #ffe698, inset 0 -4px #d78135, 0 3px #874320;
+  color: #3c2115;
+  font: 400 0.94rem/1.25 var(--font-pixel), monospace;
+  cursor: pointer;
+}
+
+.intro-actions button::after {
+  content: "";
+  width: 9px;
+  height: 15px;
+  background: currentColor;
+  clip-path: polygon(0 0, 33% 0, 33% 20%, 66% 20%, 66% 40%, 100% 40%, 100% 60%, 66% 60%, 66% 80%, 33% 80%, 33% 100%, 0 100%);
+}
+
+.intro-actions button:hover { background: #ffd072; }
+.intro-actions button:active { transform: translateY(3px); box-shadow: inset 0 3px #d78135; }
+.intro-actions button:focus-visible { outline: 3px solid #704024; outline-offset: 3px; }
+
+@media (max-width: 520px), (max-height: 500px) {
+  .intro-dialogue { padding: 22px 16px 14px; }
+  .intro-name { font-size: 0.9rem; padding: 5px 12px; }
+  .intro-text { font-size: 1.08rem; line-height: 1.32; }
+  .intro-actions { margin-top: 10px; }
+  .intro-actions button { font-size: 0.83rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .intro-dialogue {
+    transition: opacity 320ms ease-out, translate 420ms ease-out;
+  }
+  @starting-style {
+    .intro-dialogue { opacity: 0; translate: 0 12px; }
+  }
+}

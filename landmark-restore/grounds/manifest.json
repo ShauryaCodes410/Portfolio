@@ -1,0 +1,37 @@
+[
+  {
+    "file": "game/render/artMetrics.ts",
+    "before": "13386fb4184d5dcf4b1557bbb762ff84d3072c8fd7c019bbc6b45487d4d1993b",
+    "after": "6d7eb6f1d7b9d64b4ccb40757052df5a61075906c2d71105aadaef9bd98bd131"
+  },
+  {
+    "file": "game/render/buildings.ts",
+    "before": "5dc0ccf871f9a10be0f5335555f7638168dd0f6906e4090ce8313062be1bc02d",
+    "after": "581739cc77528e6ecda5d85a1546c156eb3bf7c53a89cfd466f76be6bb568f19"
+  },
+  {
+    "file": "game/world/layout.ts",
+    "before": "8f4be7dfac9cf947d5406a597dc5ba330507f48f6e2270e3a115e54836bc18cc",
+    "after": "4be4224e0461b3d8f632d3e3c17319efae1d655eda208a71e5aaee9380e48016"
+  },
+  {
+    "file": "game/scenes/IslandScene.ts",
+    "before": "669012635d218fc7619293cb42c3c3f18996111b0cda91de5ffc138a715c5795",
+    "after": "8823d4a2c001196e6acc0a5a6575b0372d7f997dd387d676e8a904aab0700965"
+  },
+  {
+    "file": "app/globals.css",
+    "before": "93b900e5d7ea4feb904da3fddc793d5f549fae738d7d17f17d348951ae51598d",
+    "after": "5be8033c5a721e0c6535472209ce9355d5587094eb213e67733046a4b0377850"
+  },
+  {
+    "file": "app/island-board.css",
+    "before": "e9df32bf70c290c38e3f5cf112e86804a2057b41ba147097989d6b199b488b7a",
+    "after": "6acb300c3ab9b1a8db4d17039682b1a7f28cd8e33e097d80d4583d8ae6b5bd39"
+  },
+  {
+    "file": "game/camera/planCamera.ts",
+    "before": "49c0d181f9db11de606e1568f050085bd29decb36f8ac46c1d424e308a084a07",
+    "after": "d952ce24c3af5b1e04971d64716198c8951bfcadd9acf9965ffc9806e113c7d2"
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "file": "render/artMetrics.ts",
+    "before": "92e8e3ccdeeccbda2a52ce34509d0d0ee1f2a64aae06a47889fcb37c60ea2312",
+    "after": "13386fb4184d5dcf4b1557bbb762ff84d3072c8fd7c019bbc6b45487d4d1993b"
+  },
+  {
+    "file": "render/buildings.ts",
+    "before": "26eff6fd7bcc7e96e2be7091a7785dc12c66e41820d327b26676c17ca638df2b",
+    "after": "e815bde467a4fbd81dfe7b5fdd056f8d68d30e7c8a25e1613ae20598346b7a54"
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "file": "render/artMetrics.ts",
+    "before": "5d380dcc5d40dd3788c06eeb58ba4854ce42fac8f6722378fa30573780eda25b",
+    "after": "13386fb4184d5dcf4b1557bbb762ff84d3072c8fd7c019bbc6b45487d4d1993b"
+  },
+  {
+    "file": "render/buildings.ts",
+    "before": "077460e81bfb3d630f22f45eb3502c0aa11174aae877648e7f7b87bb50e847de",
+    "after": "e815bde467a4fbd81dfe7b5fdd056f8d68d30e7c8a25e1613ae20598346b7a54"
+  },
+  {
+    "file": "world/layout.ts",
+    "before": "aee5d77ff94fdab228074fa913211e6d3754b2f0704939e9c7d09f0ff1f82911",
+    "after": "77ac9ab721b96905aef5f2431c11381766c47e6c2b90e54a44973a33b227efa9"
+  },
+  {
+    "file": "world/islandMap.ts",
+    "before": "8f71823f9429adbacca8b6f2fb236a48bbfaf7fc67b7d5a3eb6f85ce8b67fe08",
+    "after": "0f5cb60a75db57216574e9c40c330ac1d9b6e813fb98399d19ac86dfd3031673"
+  }
+]

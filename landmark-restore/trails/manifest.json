@@ -1,0 +1,22 @@
+[
+  {
+    "file": "world/islandMap.ts",
+    "before": "9bff9fd6eb661b42a4f81b4bb92fa43fac81dd7cabac8d8dfc79bda87634ac9a",
+    "after": "65d6b1e32a3f4718827d25dba5b514d471df4036debaa45f25c4e09ee28c173a"
+  },
+  {
+    "file": "render/tileset.ts",
+    "before": "e0088264ea48ad161bebcdb6c638062fd86f0613d2294d6c66e441cf6f1f2451",
+    "after": "14a2521f2d8906f93218d77c16b8b59c4834e97bb009fec0705889e3839011db"
+  },
+  {
+    "file": "render/tiles.ts",
+    "before": "5b5105d94a272d2a0bbbfdce853d7160e2833c2ed606431e5d9823dfcb3f3652",
+    "after": "39612aa0b069ed64fa73f08c07ff9be626a944ac74ae07a4f7051382ee95dc9c"
+  },
+  {
+    "file": "render/nature.ts",
+    "before": "4e2ca834ce3011d96e4a245dfd0094dcddc44a03aebbd3319508569304d232f8",
+    "after": "a2ccad79c814990b9833c204fadf4a4bc70cc9cabb12cd92f41571990c6d167e"
+  }
+]
