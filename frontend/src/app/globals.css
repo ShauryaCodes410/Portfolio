@@ -1,0 +1,327 @@
+@import "tailwindcss";
+
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --background: #12345c;
+  --foreground: #f6ecd4;
+  --sea: #16457a;
+  --sea-deep: #0c2746;
+  /* Tiled sparkle pattern so any area outside/behind the canvas reads as
+     ocean water on every device, never a flat blue fill. */
+  --ocean-bg:
+    radial-gradient(circle at 10px 8px, rgba(142, 212, 234, 0.35) 1.5px, transparent 1.8px),
+    radial-gradient(circle at 25px 19px, rgba(142, 212, 234, 0.22) 1.2px, transparent 1.5px),
+    radial-gradient(circle at 20px 4px, rgba(10, 34, 64, 0.55) 2px, transparent 2.3px),
+    linear-gradient(180deg, #1d5696, #16457a 55%, #123864);
+  --ocean-bg-size: 32px 24px, 32px 24px, 32px 24px, 100% 100%;
+  --parchment: #f3e2c4;
+  --ink: #3a2416;
+  --wood: #6b3f22;
+  --wood-dark: #3a2414;
+  --gold: #e6b84a;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-body);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  background: var(--ocean-bg);
+  background-size: var(--ocean-bg-size);
+  color: var(--foreground);
+  font-family: var(--font-body), "Segoe UI", sans-serif;
+  font-weight: 400;
+}
+
+body {
+  overscroll-behavior: none;
+}
+
+.app-shell {
+  position: relative;
+  width: 100vw;
+  max-width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--ocean-bg);
+  background-size: var(--ocean-bg-size);
+}
+
+.noscript { margin: 0; }
+
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ocean-bg);
+  background-size: var(--ocean-bg-size);
+}
+
+.game-host,
+.game-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.game-host {
+  overflow: hidden;
+  touch-action: none;
+}
+
+/* Overlays sit above the canvas; block canvas hit-testing while they are open. */
+.stage.has-overlay .game-host {
+  pointer-events: none;
+}
+
+.game-host canvas {
+  display: block;
+  /* Canvas backing store is device pixels; display it at the stage's CSS
+     size so the browser shows device pixels 1:1 (no upscale banding). */
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: none;
+  /* pixelated alone — WebKit's optimize-contrast can soften tile edges. */
+  image-rendering: pixelated;
+}
+
+.game-loading,
+.noscript {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--parchment);
+  background: var(--ocean-bg);
+  background-size: var(--ocean-bg-size);
+}
+
+.island-loader {
+  width: min(220px, 60vw);
+  height: 16px;
+  padding: 3px;
+  background: #142e47;
+  border: 2px solid var(--parchment);
+  box-shadow: 0 3px 0 #10263e;
+}
+.island-loader::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, #ffcf70 0 10px, transparent 10px 12px);
+  animation: load-island 1.4s ease-in-out infinite;
+}
+@keyframes load-island {
+  from { clip-path: inset(0 100% 0 0); }
+  50% { clip-path: inset(0); }
+  to { clip-path: inset(0 0 0 100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .island-loader::before { animation: none; }
+}
+
+.map-toggle {
+  display: none;
+  appearance: none;
+  -webkit-appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-text-fill-color: currentColor;
+  position: absolute;
+  left: calc(12px + env(safe-area-inset-left));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 4;
+  min-width: 72px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 3px solid var(--wood);
+  background: var(--parchment);
+  color: var(--ink);
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  box-shadow: 3px 3px 0 var(--wood-dark);
+  cursor: pointer;
+}
+
+.map-toggle:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--wood-dark);
+}
+
+.map-toggle:focus-visible {
+  outline: 2px solid var(--parchment);
+  outline-offset: 4px;
+}
+
+@media (max-width: 859px), (max-height: 539px) {
+  .map-toggle {
+    display: inline-block;
+  }
+}
+
+.place-panel-root {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  pointer-events: auto;
+}
+
+.place-panel {
+  width: min(100%, 520px);
+  border: 4px solid var(--wood);
+  background: var(--parchment);
+  color: var(--ink);
+  box-shadow: 6px 6px 0 rgba(18, 24, 20, 0.45);
+}
+
+
+.place-panel-kicker {
+  margin: 0 0 8px;
+  color: var(--wood);
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.place-panel h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: clamp(1.4rem, 4vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+}
+
+.place-panel-lead {
+  margin: 0;
+  font-family: var(--font-body), "Segoe UI", sans-serif;
+  font-size: 0.98rem;
+  font-weight: 400;
+  line-height: 1.55;
+}
+
+.place-panel-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 22px;
+}
+
+
+.place-panel-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(8, 22, 40, 0.55);
+  cursor: pointer;
+}
+
+.place-panel {
+  position: relative;
+  z-index: 1;
+  max-height: min(84dvh, 720px);
+  overflow: auto;
+  padding: 20px;
+}
+
+.place-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.place-panel-close {
+  flex: none;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 3px solid var(--wood);
+  background: var(--gold);
+  color: var(--ink);
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.place-panel-list,
+.place-panel-cards {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.place-card {
+  padding: 12px;
+  border: 2px solid var(--wood);
+  background: #fff6e8;
+}
+
+.place-card h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.place-card p,
+.place-card-tags {
+  margin: 0;
+  font-family: var(--font-body), "Segoe UI", sans-serif;
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.place-card-tags {
+  margin-top: 8px;
+  color: var(--wood);
+  font-weight: 500;
+}
+
+.place-panel-links {
+  justify-content: flex-start;
+}
+
+@media (max-width: 640px) {
+
+  .place-panel-root {
+    align-content: center;
+    padding: calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+  }
+
+}

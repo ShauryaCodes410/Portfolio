@@ -1,0 +1,52 @@
+.joystick-layer {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 859px), (max-height: 539px), (any-pointer: coarse) {
+  .joystick-layer { display: block; }
+}
+
+.joystick-base,
+.joystick-knob {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid #66391f;
+  pointer-events: none;
+}
+
+.joystick-base {
+  top: 0;
+  left: 0;
+  width: 112px;
+  height: 112px;
+  background: #f8e6c44d;
+  box-shadow: inset 0 0 0 3px #ffdc97cf, 0 2px 0 #48271780;
+  opacity: 0;
+  transition: opacity 130ms ease-out;
+}
+
+.joystick-base.is-on {
+  opacity: 1;
+  transition-duration: 65ms;
+}
+
+.joystick-knob {
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  background: #ffdc97;
+  box-shadow: inset 0 4px #fff1bf, inset 0 -5px #e8a758, 0 3px #794122;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .joystick-base { transition: none; }
+}

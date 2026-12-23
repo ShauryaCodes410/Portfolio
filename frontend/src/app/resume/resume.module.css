@@ -1,0 +1,19 @@
+.resume {
+  height: 100dvh;
+  overflow: auto;
+  background: #f5efe4;
+  color: #38291f;
+  font: 400 1rem/1.5 var(--font-archive), sans-serif;
+}
+.resume article { max-width: 48rem; margin: auto; padding: clamp(22px, 5vw, 52px); background: white; }
+.resume h1 { font: 700 2.3rem/1.15 var(--font-serif), serif; }
+.resume h2 { margin: 1.3em 0 .55em; border-bottom: 1px solid #c5ad91; color: #784421; font: 600 1.4rem/1.4 var(--font-serif), serif; }
+.resume h3 { font-weight: 700; font-size: 1.1em; }
+.resume ul { list-style: disc; margin: .5em 0 0 1.3em; }
+.resume section + section { margin-top: .7em; }
+@media print {
+  :global(html):has(.resume), :global(body):has(.resume), .resume { height: auto; overflow: visible; background: white; }
+  .resume { font-size: 11pt; }
+  .resume article { padding: 0; }
+  .resume section { break-inside: avoid; }
+}
