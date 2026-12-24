@@ -46,6 +46,16 @@ export default function RoyalArchive() {
   const total = PROJECTS.length;
 
   useEffect(() => {
+    // Warm only the adjacent previews while the archive is open.
+    for (const neighbor of [PROJECTS[index - 1], PROJECTS[index + 1]]) {
+      if (!neighbor?.preview) continue;
+      const image = new Image();
+      image.fetchPriority = "low";
+      image.src = neighbor.preview.src;
+    }
+  }, [index]);
+
+  useEffect(() => {
     rememberedIndex = index;
   }, [index]);
 
@@ -155,7 +165,10 @@ function ProjectRecord({ project }: { project: Project }) {
           <div className="rec-actions">
             {links.demo ? (
               <a className="btn is-primary" href={links.demo} target="_blank" rel="noopener noreferrer">
-                Live demo <span aria-hidden="true">↗</span>
+                Live demo
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M3 13 13 3M4 3h9v9" />
+                </svg>
               </a>
             ) : null}
             {links.github ? (
@@ -182,7 +195,8 @@ function ProjectRecord({ project }: { project: Project }) {
         {project.preview && (
           <figure className="rec-plate">
             {/* eslint-disable-next-line @next/next/no-img-element -- static local asset, sized by CSS */}
-            <img src={project.preview.src} alt={project.preview.alt} />
+            <img key={project.id} src={project.preview.src} alt={project.preview.alt}
+              width={project.preview.width} height={project.preview.height} />
           </figure>
         )}
         <p className="rec-summary">{project.description}</p>

@@ -23,7 +23,7 @@ const SOLE = "#9aa0a8";
 export function createHeroCanvases(): { key: string; canvas: HTMLCanvasElement }[] {
   const sheets: { key: string; canvas: HTMLCanvasElement }[] = [];
   for (const facing of ["down", "up", "side"] as Facing[]) {
-    for (let frame = 0; frame < 4; frame += 1) {
+    for (let frame = 0; frame < (facing === "side" ? 4 : 8); frame += 1) {
       sheets.push(frameOf(`hero-${facing}-${frame}`, (ctx) => paintHero(ctx, facing, frame, false)));
     }
   }
@@ -40,21 +40,29 @@ function frameOf(key: string, paint: (ctx: Ctx) => void): { key: string; canvas:
 }
 
 function paintHero(ctx: Ctx, facing: Facing, frame: number, waving: boolean): void {
-  const step = frame === 1 ? 1 : frame === 3 ? -1 : 0;
-  const bob = step === 0 ? 0 : -1;
+  const stride = waving ? frame : facing === "side" ? [0, 1, 0, -1][frame] : [0, 1, 2, 1, 0, -1, -2, -1][frame];
+  const step = Math.sign(stride);
+  const bob = (waving || facing === "side" ? step !== 0 : Math.abs(stride) === 2) ? -1 : 0;
   const y = 2 + bob;
 
   fill(ctx, 6, 33, 12, 2, "rgba(20, 24, 28, 0.35)");
 
-  if (facing === "up") {
-    paintBack(ctx, y, step);
-    return;
-  }
   if (facing === "side") {
-    paintSide(ctx, y, step);
+    paintSide(ctx, y, stride);
     return;
   }
-  paintFront(ctx, y, step, waving);
+  if (facing === "up") paintBack(ctx, y, step);
+  else paintFront(ctx, y, step, waving);
+
+  // Preserve the original wave stance. When walking, lift one foot at a time.
+  for (const sign of [-1, 1]) {
+    const x = (sign < 0 ? 8 : 13) + (waving ? sign * step : 0);
+    const shoeY = waving ? y + 27 : 29 - Math.max(0, sign * stride);
+    fill(ctx, x, y + 20, 3, 8, PANTS);
+    if (facing === "down") fill(ctx, x, y + 20, 3, 2, PANTS_SHADE);
+    fill(ctx, x, shoeY, 3, 3, SHOE);
+    fill(ctx, x, shoeY + 2, 3, 1, SOLE);
+  }
 }
 
 function paintFront(ctx: Ctx, y: number, step: number, waving: boolean): void {
@@ -83,15 +91,6 @@ function paintFront(ctx: Ctx, y: number, step: number, waving: boolean): void {
     fill(ctx, 4, y + 18 - step, 2, 2, SKIN);
     fill(ctx, 18, y + 18 + step, 2, 2, SKIN);
   }
-
-  fill(ctx, 8 - step, y + 20, 3, 8, PANTS);
-  fill(ctx, 13 + step, y + 20, 3, 8, PANTS);
-  fill(ctx, 8 - step, y + 20, 3, 2, PANTS_SHADE);
-  fill(ctx, 13 + step, y + 20, 3, 2, PANTS_SHADE);
-  fill(ctx, 8 - step, y + 27, 3, 3, SHOE);
-  fill(ctx, 13 + step, y + 27, 3, 3, SHOE);
-  fill(ctx, 8 - step, y + 29, 3, 1, SOLE);
-  fill(ctx, 13 + step, y + 29, 3, 1, SOLE);
 }
 
 function paintSide(ctx: Ctx, y: number, step: number): void {
@@ -123,10 +122,4 @@ function paintBack(ctx: Ctx, y: number, step: number): void {
   fill(ctx, 10, y + 15, 4, 4, SHIRT_SHADE);
   fill(ctx, 4, y + 13 + step, 2, 6, SHIRT);
   fill(ctx, 18, y + 13 - step, 2, 6, SHIRT);
-  fill(ctx, 8 - step, y + 20, 3, 8, PANTS);
-  fill(ctx, 13 + step, y + 20, 3, 8, PANTS);
-  fill(ctx, 8 - step, y + 27, 3, 3, SHOE);
-  fill(ctx, 13 + step, y + 27, 3, 3, SHOE);
-  fill(ctx, 8 - step, y + 29, 3, 1, SOLE);
-  fill(ctx, 13 + step, y + 29, 3, 1, SOLE);
 }

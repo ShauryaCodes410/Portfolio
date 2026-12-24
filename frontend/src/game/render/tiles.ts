@@ -70,4 +70,15 @@ export const Tile = {
 } as const;
 
 export const WATER_FRAMES = 16;
-export const TILE_COUNT = Tile.wash + WATER_FRAMES * 16;
+export const BEACH_GRASS = Tile.wash + WATER_FRAMES * 16;
+export const BEACH_SURF = BEACH_GRASS + 16;
+export const BEACH_DIRT = BEACH_SURF + 16;
+// A junction stores each quadrant in two bits (NW, NE, SW, SE).
+export const BEACH_MIXED = BEACH_DIRT + 16;
+export const beachMaterials = ["sand", "grass", "dirt", "shallow"] as const;
+export const mixedJunctions = Array.from({ length: 256 }, (_, code) =>
+  [0, 2, 4, 6].map(shift => beachMaterials[(code >> shift) & 3])
+).filter(cells => cells.includes("sand") && new Set(cells).size >= 3);
+export const SEA_BEND = BEACH_MIXED + mixedJunctions.length;
+export const ESTUARY = SEA_BEND + 16;
+export const TILE_COUNT = ESTUARY + 2 * WATER_FRAMES;

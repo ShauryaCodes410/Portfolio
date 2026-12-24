@@ -1,49 +1,48 @@
 import type { Metadata, Viewport } from "next";
-import { Dancing_Script, Inter, Manrope, Newsreader, Silkscreen, Source_Sans_3 } from "next/font/google";
+import { Solway, Inter, Manrope, Newsreader, Silkscreen, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
 import "./archive.css";
 import "./island-board.css";
 
-/** Long-form content outside the archive panels. */
-const note = Dancing_Script({ subsets: ["latin"], weight: "500", variable: "--font-note" });
+/** Light slab-serif Polaroid caption. */
+const note = Solway({ subsets: ["latin"], weight: "300", preload: false, variable: "--font-note" });
 
 const inter = Inter({
   variable: "--font-body",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
 });
 
 /** HUD: interaction prompts and island controls. */
 const manrope = Manrope({
   variable: "--font-display",
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
 });
 
 /** Editorial headings in the Royal Archive panels. */
 const newsreader = Newsreader({
   variable: "--font-serif",
+  preload: false,
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
 });
 
 /** Clean body + UI type inside the Royal Archive panels. */
 const sourceSans = Source_Sans_3({
   variable: "--font-archive",
+  preload: false,
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
 });
 
 /** Tiny RPG accents only: seals and rare decorative marks. Never body text. */
 const silkscreen = Silkscreen({
   variable: "--font-pixel",
+  preload: false,
   subsets: ["latin"],
   weight: ["400"],
 });
 
 export const metadata: Metadata = {
-  title: "Shaurya — Island Portfolio",
+  title: "Shaurya's Portfolio",
   description:
     "A playable pixel-art island portfolio by Shaurya, a Software Engineering student at DTU.",
 };

@@ -3,6 +3,7 @@ import { TILE_SIZE } from "../constants";
 import { makeCanvas } from "./canvas";
 import { createBuildingCanvases } from "./buildings";
 import { createHeroCanvases } from "./hero";
+import { createIslandDetails } from "./islandDetails";
 import { createNatureCanvases } from "./nature";
 import { Tile } from "./tiles";
 import { createTilesetCanvas, tileOrigin } from "./tileset";
@@ -15,6 +16,7 @@ export function registerArt(scene: Phaser.Scene): void {
   addCanvas(scene, "ocean-0", createOceanCanvas(terrain, 0));
   addCanvas(scene, "ocean-1", createOceanCanvas(terrain, 1));
   for (const art of [
+    ...createIslandDetails(),
     ...createNatureCanvases(),
     ...createBuildingCanvases(),
     ...createHeroCanvases(),

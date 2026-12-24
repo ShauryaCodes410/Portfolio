@@ -19,7 +19,7 @@ export interface Project {
   description: string;
   features: string[];
   tech: TechId[];
-  preview?: { src: string; alt: string };
+  preview?: { src: string; alt: string; width: number; height: number };
   links: {
     github?: string;
     demo?: string;
@@ -43,7 +43,7 @@ export const PROJECTS: Project[] = [
     ],
     tech: ["python", "fastapi", "nextjs", "typescript", "sqlite", "duckdb", "gemini", "ollama", "tailwind"],
     preview: {
-      src: "/projects/alphabot.png",
+      src: "/projects/alphabot.webp", width: 1004, height: 565,
       alt: "AlphaBot landing page: “Ask your databases in plain English.”",
     },
     links: {
@@ -55,7 +55,7 @@ export const PROJECTS: Project[] = [
     id: "nextstep",
     title: "NextStep",
     preview: {
-      src: "/projects/nextstep.png",
+      src: "/projects/nextstep.webp", width: 1440, height: 778,
       alt: "NexStep itinerary management homepage with a Start Making Itinerary button beside a sandstone fort.",
     },
     description:

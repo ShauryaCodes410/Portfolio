@@ -36,7 +36,7 @@ export function BrandIcon({ mark, label, size = 18 }: { mark: TechInfo["mark"]; 
   if ("src" in mark) {
     return (
       <span className="brand-icon" style={{ width: size + 8, height: size + 8 }} aria-hidden="true">
-        <Image src={mark.src} alt="" width={size} height={size} unoptimized style={{ objectFit: "contain" }} />
+        <Image src={mark.src} alt="" width={size} height={size} unoptimized style={{ width: "100%", height: "100%", maxWidth: size, maxHeight: size, objectFit: "contain" }} />
       </span>
     );
   }

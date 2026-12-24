@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import ArchiveScroll, { useArchiveScroll } from "@/components/archive/ArchiveScroll";
 import type { PlaceId } from "@/game/state/session";
-import { AboutContent, AchievementsContent, ContactContent, LearningsContent, SkillsContent } from "./destinations";
+import RoyalArchive from "./RoyalArchive";
+import { ExperiencePanel, AboutContent, AchievementsContent, ContactContent, LearningsContent, SkillsContent } from "./destinations";
 
 type DestinationId = Exclude<PlaceId, "castle" | "workshop">;
 
@@ -15,7 +16,13 @@ const CONTENT: Record<DestinationId, () => React.JSX.Element> = {
 };
 
 /** Every non-project destination: the shared Royal Archive scroll with its own layout inside. */
-export default function DestinationPanel({ id }: { id: DestinationId }) {
+export default function DestinationPanel({ id }: { id: PlaceId }) {
+  if (id === "castle") return <RoyalArchive />;
+  if (id === "workshop") return <ExperiencePanel />;
+  return <DestinationScroll id={id} />;
+}
+
+function DestinationScroll({ id }: { id: DestinationId }) {
   const scroll = useArchiveScroll();
   const [learnings, setLearnings] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);

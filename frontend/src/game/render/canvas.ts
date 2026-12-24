@@ -7,7 +7,7 @@ export function makeCanvas(width: number, height: number): {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("2D canvas is unavailable");
   ctx.imageSmoothingEnabled = false;
   return { canvas, ctx };

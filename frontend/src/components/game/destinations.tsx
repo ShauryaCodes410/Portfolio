@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import photoSizes from "@/content/photoSizes.json";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ArchiveScroll, { useArchiveScroll } from "@/components/archive/ArchiveScroll";
 import { prefersReducedMotion } from "@/components/ui/usePanelControls";
@@ -11,6 +12,8 @@ import { TECH } from "@/content/tech";
 import { BrandIcon } from "@/components/ui/TechBadge";
 import { openProject } from "@/components/game/RoyalArchive";
 
+const photoMeta: Record<string, {width: number; height: number; placeholder: string}> = photoSizes;
+const thumbnail = (src: string) => src.replace("/photography/", "/photography/thumbs/");
 const pad = (value: number) => String(value).padStart(2, "0");
 
 /* ---------------- Home: adventurer's profile ---------------- */
@@ -25,15 +28,12 @@ export function AboutContent() {
   const drag = useRef({ start: 0, left: 0, moved: false });
   const resumeAt = useRef(0);
 
-
   useEffect(() => {
     const row = strip.current;
     if (!row) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const hover = window.matchMedia("(hover: hover)");
     let cycle = 0;
-    let previous = performance.now();
-    let remainder = 0;
-    let animation = 0;
 
     // Keep a full set on either side so manual scrolling can wrap both ways.
     const measure = () => {
@@ -53,26 +53,18 @@ export function AboutContent() {
         drag.current.left += shift;
       }
     };
-    const tick = (now: number) => {
-      const elapsed = Math.min(80, now - previous);
-      previous = now;
-      if (!viewer.current?.open && !motion.matches && now >= resumeAt.current && row.clientWidth &&
-          !row.matches(":hover, :active") && !row.querySelector(":focus-visible")) {
-        // Carry fractional pixels across frames, even on high refresh rate displays.
-        const before = row.scrollLeft;
-        remainder += elapsed * 0.018;
-        if (remainder >= 1) {
-          row.scrollLeft += Math.floor(remainder);
-          remainder -= row.scrollLeft - before;
-        }
-      }
-      animation = requestAnimationFrame(tick);
+    // One pixel per tick avoids polling the DOM at the screen refresh rate.
+    const tick = () => {
+      if (!cycle || document.hidden || viewer.current?.open || motion.matches ||
+          performance.now() < resumeAt.current || row.matches(":active") ||
+          (hover.matches && row.matches(":hover")) || row.querySelector(":focus-visible")) return;
+      row.scrollLeft += 1;
     };
     const resize = new ResizeObserver(measure);
     resize.observe(row);
     measure();
     row.addEventListener("scroll", wrap);
-    animation = requestAnimationFrame(tick);
+    const timer = window.setInterval(tick, 1000 / 18);
     function wheel(event: WheelEvent) {
       if (!row || event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
       const before = row.scrollLeft;
@@ -81,7 +73,7 @@ export function AboutContent() {
     }
     row.addEventListener("wheel", wheel, { passive: false });
     return () => {
-      cancelAnimationFrame(animation);
+      window.clearInterval(timer);
       resize.disconnect();
       row.removeEventListener("scroll", wrap);
       row.removeEventListener("wheel", wheel);
@@ -97,7 +89,7 @@ export function AboutContent() {
     <div className="profile">
       <aside className="profile-card">
         <div className="profile-portrait">
-          <Image src="/shaurya-portrait.jpg" alt="Shaurya Agarwal" width={960} height={1280} sizes="140px" />
+          <Image src="/portrait.webp" alt="Shaurya Agarwal" width={420} height={560} unoptimized loading="eager" />
           <span className="portrait-note">Hey, that’s me!</span>
         </div>
         <h3 className="profile-name">{PROFILE.name}</h3>
@@ -157,8 +149,10 @@ export function AboutContent() {
             const current = frames[(selected + offset + frames.length) % frames.length];
             return (
             <figure key={current.src} aria-hidden={offset !== 0} data-offset={offset}>
-              <Image draggable={false} src={current.src} alt={current.alt} width={1200} height={1600}
-                loading="eager" sizes="(max-width: 700px) 94vw, 85vh" />
+              <Image draggable={false} src={current.src} alt={current.alt} width={photoMeta[current.src].width} height={photoMeta[current.src].height}
+                style={{ backgroundImage: `url("${thumbnail(current.src)}")`, backgroundSize: "cover" }}
+                onLoad={event => { event.currentTarget.style.backgroundImage = "none"; }}
+                loading="eager" fetchPriority={offset === 0 ? "high" : "low"} sizes="(max-width: 700px) 95vw, 75vh" />
               <figcaption aria-live="polite">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                   <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
@@ -200,7 +194,9 @@ export function AboutContent() {
             {[-1, 0, 1].map(copy => frames.map((photo, i) => {
               const content = (
                 <>
-                  <Image src={photo.src} alt={photo.alt} fill draggable={false} sizes="(max-width: 620px) 40vw, 220px" />
+                  <Image src={thumbnail(photo.src)} alt={photo.alt} fill draggable={false} unoptimized
+                    loading="eager" fetchPriority={i < 5 ? "high" : "auto"}
+                    style={{ backgroundImage: `url(${photoMeta[photo.src].placeholder})`, backgroundSize: "cover" }} />
                   <span>{pad(i + 1)}A</span>
                 </>
               );

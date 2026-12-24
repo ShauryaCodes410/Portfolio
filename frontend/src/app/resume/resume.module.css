@@ -12,7 +12,7 @@
 .resume ul { list-style: disc; margin: .5em 0 0 1.3em; }
 .resume section + section { margin-top: .7em; }
 @media print {
-  :global(html):has(.resume), :global(body):has(.resume), .resume { height: auto; overflow: visible; background: white; }
+  html:has(.resume), body:has(.resume), .resume { height: auto; overflow: visible; background: white; }
   .resume { font-size: 11pt; }
   .resume article { padding: 0; }
   .resume section { break-inside: avoid; }

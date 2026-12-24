@@ -2,7 +2,7 @@ import { hash } from "../world/hash";
 import { TILE_SIZE } from "../constants";
 import { dot, fill, makeCanvas, type Ctx } from "./canvas";
 import { palette as C } from "./palette";
-import { TILE_COUNT, TILE_MARGIN, TILE_SPACING, TILESET_COLUMNS, Tile, WATER_FRAMES } from "./tiles";
+import { SEA_BEND, ESTUARY, BEACH_MIXED, mixedJunctions, BEACH_DIRT, BEACH_GRASS, BEACH_SURF, TILE_COUNT, TILE_MARGIN, TILE_SPACING, TILESET_COLUMNS, Tile, WATER_FRAMES } from "./tiles";
 
 type Painter = (ctx: Ctx, x: number, y: number) => void;
 
@@ -32,6 +32,14 @@ export function createTilesetCanvas(): HTMLCanvasElement {
   for (let f = 0; f < WATER_FRAMES; f++) {
     at(Tile.deep + f, water(f, { base: "#194e87", dark: C.seaDark, lite: C.seaLite }));
     at(Tile.shallow + f, water(f, { base: C.shallow, dark: C.shallowDark, lite: C.shallowLite }));
+    for (let row = 0; row < 2; row++) {
+      at(ESTUARY + row * WATER_FRAMES + f, (c, x, y) => {
+        const base = c.createLinearGradient(x, y - row * 16, x, y + (2 - row) * 16);
+        base.addColorStop(0, "#287f81");
+        base.addColorStop(1, C.shallow);
+        water(f, { base, dark: C.shallowDark, lite: C.shallowLite })(c, x, y);
+      });
+    }
     at(Tile.pond + f, water(f, { base: "#287f81", dark: "#216d74", lite: "#89d9cd" }));
     for (let mask = 1; mask < 16; mask++) {
       at(Tile.wash + mask + f * 16, wash(mask, f));
@@ -90,8 +98,27 @@ export function createTilesetCanvas(): HTMLCanvasElement {
   at(Tile.dockR, dock(false, true));
   at(Tile.dockLR, dock(true, true));
   at(Tile.dockPosts, dockPosts);
+  mixedJunctions.forEach((cells, index) => {
+    const maskFor = (material: string) => cells.reduce((m, cell, i) =>
+      cell === material ? m | (1 << i) : m, 0);
+    const water = maskFor("shallow");
+    const sandMask = maskFor("sand");
+    const land = 15 ^ (water | sandMask);
+    const tile = BEACH_MIXED + index;
+    // Round the inland and ocean bends independently on narrow strips of sand.
+    // Extend a path ending at a straight shore right to the waterline.
+    let inland = land;
+    if (water === 3 || water === 12) inland = land & 5 ? 5 : 10;
+    if (water === 5 || water === 10) inland = land & 3 ? 3 : 12;
+    if (inland !== 6 && inland !== 9) at(tile, beachBlend(15 ^ inland, "grass", cells));
+    if (water && !(water & (water - 1))) at(tile, beachBlend(15 ^ water, "surf"));
+  });
 
   for (let mask = 1; mask <= 15; mask += 1) {
+    at(SEA_BEND + mask, beachBlend(mask, "sea"));
+    at(BEACH_GRASS + mask, beachBlend(mask, "grass"));
+    at(BEACH_DIRT + mask, beachBlend(mask, "dirt"));
+    at(BEACH_SURF + mask, beachBlend(mask, "surf"));
     at(Tile.foam + mask, (c, x, y) => waterEdge(c, x, y, mask, true));
     at(Tile.seaEdge + mask, (c, x, y) => waterEdge(c, x, y, mask, false));
     at(Tile.pondBank + mask, (c, x, y) => pondBank(c, x, y, mask));
@@ -149,9 +176,10 @@ function extrudeTile(
   ctx.drawImage(source, sx + s - 1, sy + s - 1, 1, 1, dx + s, dy + s, p, p);
 }
 
-function water(frame: number, colors: { base: string; dark: string; lite: string }): Painter {
+function water(frame: number, colors: { base: string | CanvasGradient; dark: string; lite: string }): Painter {
   return (ctx, x, y) => {
-    fill(ctx, x, y, 16, 16, colors.base);
+    ctx.fillStyle = colors.base;
+    ctx.fillRect(x, y, 16, 16);
     // The colour of the water stays constant. Only the little glints drift.
     const angle = frame * Math.PI * 2 / WATER_FRAMES;
     ctx.save();
@@ -419,6 +447,55 @@ function dockPosts(ctx: Ctx, x: number, y: number): void {
     fill(ctx, x + px, y, 1, 7, C.plank);
     fill(ctx, x + px - 1, y + 7, 5, 1, C.foamSoft);
   }
+}
+
+// Bake the curves once. Only the narrow strip along the join replaces the base art.
+function beachBlend(mask: number, kind: "grass" | "dirt" | "surf" | "sea", cells?: readonly string[]): Painter {
+  const surf = kind === "surf";
+  const dirtCorner = cells?.indexOf("dirt") ?? -1;
+  const grassCorner = cells?.indexOf("grass") ?? -1;
+  const single = (mask & (mask - 1)) === 0;
+  const corner = [1, 2, 4, 8].indexOf(single ? mask : 15 - mask);
+  return (ctx, x, y) => {
+    for (let j = 0; j < 16; j++) {
+      for (let i = 0; i < 16; i++) {
+        const u = i - 7.5;
+        const v = j - 7.5;
+        let d: number;
+        if (corner >= 0) {
+          const dx = 8 + (corner & 1 ? -u : u);
+          const dy = 8 + (corner & 2 ? -v : v);
+          d = (8 - Math.hypot(dx, dy)) * (single ? 1 : -1);
+        } else {
+          d = mask === 3 ? -v : mask === 12 ? v : mask === 5 ? -u : u;
+        }
+        const grain = hash(i, j, mask);
+        if (kind === "sea") {
+          if (Math.abs(d) < 5) dot(ctx, x + i, y + j, d >= 0 ? C.shallow :
+            d > -1.5 ? "#3284b7" : d > -2.5 - grain ? "#2669a2" : "#194e87");
+        } else if (surf) {
+          if (Math.abs(d) > 4.5) continue;
+          const color = d < -1.5 ? C.shallow : d < -.65 ? C.foamSoft :
+            d < .55 ? C.foam : d < 1.5 && grain > .4 ? C.sandLite : C.sand;
+          dot(ctx, x + i, y + j, color);
+        } else if (Math.abs(d) < 4) {
+          const quadrant = (u > 0 ? 1 : 0) + (v > 0 ? 2 : 0);
+          if (cells?.[quadrant] === "shallow") continue;
+          // Use the closest land colour, with a one-pixel textured transition.
+          const dirt = kind === "dirt" || (dirtCorner >= 0 && (grassCorner < 0 ||
+            cells?.[quadrant] === "dirt" || (cells?.[quadrant] === "sand" &&
+              ((dirtCorner & 1) - (grassCorner & 1)) * u +
+              ((dirtCorner >> 1) - (grassCorner >> 1)) * v > 0)));
+          const base = dirt ? C.dirt : C.grass;
+          const light = dirt ? C.dirtLite : C.grassLite;
+          const blend = dirt ? "#eac189" : "#b9bd72";
+          const edge = d + (grain - .5) * 1.7;
+          dot(ctx, x + i, y + j, edge < -1 ? base : edge < 0 ? light :
+            edge < 1 ? blend : edge < 1.6 ? C.sandDark : C.sand);
+        }
+      }
+    }
+  };
 }
 
 // Transparent sand overlay. The tide advances at most three game pixels.

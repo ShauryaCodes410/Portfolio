@@ -35,7 +35,7 @@ export function createNatureCanvases(): Sheet[] {
     sheet("lectern", 56, 64, paintLectern, true),
     sheet("bench", 28, 14, paintBench, true),
     sheet("lantern", 12, 18, paintLantern, true),
-    sheet("stone-lantern", 16, 26, paintStoneLantern, true),
+    sheet("stone-lantern", 24, 34, paintStoneLantern, false),
     sheet("log-stack", 24, 16, paintLogs, true),
     sheet("wildflowers", 16, 12, paintWildflowers, false),
     sheet("pebbles", 16, 8, paintPebbles, false),
@@ -442,25 +442,61 @@ function paintLantern(ctx: Ctx): void {
 }
 
 function paintStoneLantern(ctx: Ctx): void {
-  shadow(ctx, 8, 24, 7, 2);
-  // Cut limestone plinth and shaft.
-  for (const [x, y, w, h] of [[2, 22, 12, 3], [4, 20, 8, 2], [5, 15, 6, 5], [2, 13, 12, 3]]) {
-    fill(ctx, x, y, w, h, C.rockDark);
-    fill(ctx, x, y, w - 2, h - 1, C.stone);
-    fill(ctx, x, y, w - 3, 1, C.stoneLite);
+  // Keep the ground detail in the path palette beneath the darker slate.
+  shadow(ctx, 12, 31, 11, 2);
+  for (const x of [4, 19]) {
+    const dir = x < 12 ? -1 : 1;
+    fill(ctx, x, 27, 1, 4, C.grassTuft);
+    fill(ctx, x + dir, 28, 1, 2, C.grassLite);
+    dot(ctx, x + dir * 2, 27, C.grassLite);
+    fill(ctx, x - 1, 31, 3, 1, C.stoneDark);
+    dot(ctx, x, 30, C.stone);
   }
-  fill(ctx, 6, 17, 1, 3, C.stoneLite);
-  fill(ctx, 3, 6, 10, 7, C.iron);
-  fill(ctx, 4, 7, 8, 6, C.goldDark);
-  fill(ctx, 5, 8, 6, 5, C.glow);
-  fill(ctx, 6, 9, 4, 3, C.flowerWhite);
-  fill(ctx, 8, 7, 1, 6, C.goldDark);
-  // Stepped slate roof with a brass finial.
-  fill(ctx, 1, 5, 14, 2, C.rockFaceDark);
-  fill(ctx, 3, 4, 10, 2, C.rockDark);
-  fill(ctx, 5, 3, 6, 2, C.rock);
-  fill(ctx, 3, 4, 5, 1, C.rockLite);
-  fill(ctx, 7, 1, 2, 2, C.gold);
+
+  const colors: Record<string, string> = {
+    k: "#333239", d: "#514f54", m: "#706e72", s: "#99979a", l: "#c4bfb7",
+    b: "#985b32", a: "#ffba59", w: "#fff2ae",
+  };
+  // Stone finial, swept eaves, two lattice panes and a carved pedestal.
+  const rows = [
+    ".......kk.......",
+    "......klsk......",
+    "......ksmk......",
+    ".......dd.......",
+    "......kssk......",
+    ".....klssmk.....",
+    ".kk.kllssmmk.kk.",
+    "klsklsssmmdmksmk",
+    "ksllssssmmmmmmdk",
+    ".kdmmsssmmddddk.",
+    "..kkkkkkkkkkkk..",
+    "...kbwakkawbk...",
+    "...kawakkwawk...",
+    "...kwawkkawak...",
+    "...kbawkkwabk...",
+    "...kdbbbbbbdk...",
+    "..kllllssssmmk..",
+    ".klssssssmmmmdk.",
+    ".kdmmmmmmdddddk.",
+    "...kkkkkkkkkk...",
+    "....ksmmmmdk....",
+    "....ksdsdmdk....",
+    "....kssmsmdk....",
+    "....ksdsdmdk....",
+    "....kssmsmdk....",
+    "....ksmmmmdk....",
+    "...kllssssmdk...",
+    "...kmmmssmmdk...",
+    "..kllssssmmmdk..",
+    "..kssssmmmdddk..",
+    "..kdmmmmmddddk..",
+    "...dddddddddd...",
+  ];
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] !== ".") dot(ctx, x + 4, y, colors[row[x]]);
+    }
+  });
 }
 
 function paintLogs(ctx: Ctx): void {

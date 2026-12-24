@@ -2,7 +2,7 @@ export type Phase = "intro" | "play";
 export type PlaceId = "home" | "castle" | "workshop" | "forest" | "mountain" | "harbor";
 
 export interface Nearby {
-  id: PlaceId;
+  id: PlaceId | "cat" | "chest";
   name: string;
   verb: string;
   banner: string;
@@ -13,6 +13,8 @@ export interface SessionState {
   introReady: boolean;
   panel: PlaceId | null;
   nearby: Nearby | null;
+  companion: boolean;
+  treasure: boolean;
 }
 
 type Listener = () => void;
@@ -27,6 +29,8 @@ const SERVER_SNAPSHOT: SessionState = {
   introReady: false,
   panel: null,
   nearby: null,
+  companion: false,
+  treasure: false,
 };
 
 function ensure(): SessionState {
@@ -98,6 +102,9 @@ export const session = {
   interact(): void {
     const state = ensure();
     if (state.phase !== "play" || state.panel || !state.nearby) return;
-    mutate({ panel: state.nearby.id });
+    const { id } = state.nearby;
+    if (id === "cat") mutate({ companion: true, nearby: null });
+    else if (id === "chest") mutate({ treasure: true });
+    else session.openPanel(id);
   },
 };

@@ -57,6 +57,7 @@ export interface WorldFrame {
 
 export interface IslandData {
   ground: number[][];
+  beach: { x: number; y: number; index: number }[];
   /** Overlay layer: shore foam, pond banks, and pier posts. */
   foam: number[][];
   walkable: boolean[][];

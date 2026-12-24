@@ -85,6 +85,7 @@ export const LANDMARKS: Landmark[] = [
 
 export const SPAWN_TILE: Point = { x: 17, y: 34 };
 
+export const CHEST_TILE: Point = { x: 27, y: 17 };
 /** The interaction spot is inside the forest clearing, beyond the gate. */
 export const FOREST_SPOT: Point = { x: 14, y: 10 };
 

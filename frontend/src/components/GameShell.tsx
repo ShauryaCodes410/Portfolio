@@ -2,14 +2,14 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { ExperiencePanel } from "@/components/game/destinations";
 import InteractPrompt from "@/components/game/InteractPrompt";
 import IntroDialogue from "@/components/game/IntroDialogue";
-import DestinationPanel from "@/components/game/DestinationPanel";
-import RoyalArchive from "@/components/game/RoyalArchive";
 import TouchJoystick from "@/components/game/TouchJoystick";
 import { viewMode } from "@/game/camera/viewMode";
 import { session } from "@/game/state/session";
+
+const loadPanel = () => import("@/components/game/DestinationPanel");
+const DestinationPanel = dynamic(loadPanel, { ssr: false });
 
 const GameCanvas = dynamic(() => import("@/components/game/GameCanvas"), {
   ssr: false,
@@ -27,6 +27,12 @@ export default function GameShell() {
   const locked = !playing || state.panel !== null;
 
   const walking = !locked && !mapOpen;
+  const readingTreasure = state.treasure && state.nearby?.id === "chest";
+
+  // Load the scrolls during the intro, after the game has painted.
+  useEffect(() => {
+    if (state.introReady) void loadPanel().catch(() => undefined);
+  }, [state.introReady]);
 
   useEffect(() => {
     // The Walk toggle disappears on desktop, so leave map mode on rotation.
@@ -47,12 +53,17 @@ export default function GameShell() {
     <div className="app-shell">
       <main className={`stage${locked ? " has-overlay" : ""}`}>
         <GameCanvas />
-        {walking && state.nearby ? (
+        {walking && readingTreasure ? (
+          <p className="place-banner treasure-note" role="status">
+            <strong>Treasure found!</strong>
+            I’ll be joining Expedia Group as an intern!
+          </p>
+        ) : walking && state.nearby ? (
           <p className="place-banner" role="status">
             {state.nearby.banner}
           </p>
         ) : null}
-        {walking ? <InteractPrompt nearby={state.nearby} /> : null}
+        {walking && !readingTreasure ? <InteractPrompt nearby={state.nearby} /> : null}
         {walking ? <TouchJoystick /> : null}
         {playing && !state.panel ? (
           <button
@@ -65,11 +76,7 @@ export default function GameShell() {
           </button>
         ) : null}
         {state.phase === "intro" && state.introReady ? <IntroDialogue /> : null}
-        {state.panel === "castle" ? (
-          <RoyalArchive />
-        ) : state.panel === "workshop" ? (
-          <ExperiencePanel />
-        ) : state.panel ? (
+        {state.panel ? (
           <DestinationPanel key={state.panel} id={state.panel} />
         ) : null}
       </main>

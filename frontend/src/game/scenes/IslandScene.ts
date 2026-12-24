@@ -11,7 +11,8 @@ import { session, type Phase } from "../state/session";
 import type { Block, IslandData } from "../types";
 import { buildIsland, nearbyAnchor } from "../world/islandMap";
 import { hash } from "../world/hash";
-import { PEAK, STREAM } from "../world/layout";
+import { PEAK, PIER, STREAM } from "../world/layout";
+import { createWildlife } from "./wildlife";
 import { worldEvents } from "../world/worldEvents";
 
 const SPEED = 112;
@@ -29,6 +30,7 @@ type CameraPose = ReturnType<typeof cameraPose>;
 
 export class IslandScene extends Phaser.Scene {
   private island!: IslandData;
+  private wildlife!: ReturnType<typeof createWildlife>;
   private oceans: Phaser.GameObjects.TileSprite[] = [];
   private follow: { x: number; y: number } | null = null;
   private velocity = { x: 0, y: 0 };
@@ -98,6 +100,7 @@ export class IslandScene extends Phaser.Scene {
     this.drawTerrain();
     this.spawnProps();
     this.spawnPlayer();
+    this.wildlife = createWildlife(this, this.reduceMotion);
     this.bindInput();
     // Begin the automatic intro zoom from the island overview.
     this.lastPhase = null;
@@ -143,7 +146,10 @@ export class IslandScene extends Phaser.Scene {
     this.animateWater(step);
     this.effectTime += step;
     this.animateEffects(this.effectTime);
-    session.setNearby(!viewMode.isMapOpen() && !this.transition && session.canMove() ? nearbyAnchor(this.island, this.player.x, this.player.y) : null);
+    this.wildlife.update(this.effectTime, step, this.player);
+    const { x, y } = this.player;
+    const canInteract = !viewMode.isMapOpen() && !this.transition && session.canMove();
+    session.setNearby(canInteract ? this.wildlife.nearby(x, y) ?? nearbyAnchor(this.island, x, y) : null);
     // Keep the last rendered island behind the parchment. A resize wakes
     // one frame so the canvas still covers the viewport after rotation.
     if (session.getSnapshot().panel && !this.game.isPaused) {
@@ -298,6 +304,12 @@ export class IslandScene extends Phaser.Scene {
     }
     ground.setDepth(0);
     shore.setDepth(2);
+    // Half a tile offset puts each transition over a four-tile junction.
+    const beach = map.createBlankLayer("beach", tileset, -TILE_SIZE / 2, -TILE_SIZE / 2, MAP_COLS, MAP_ROWS);
+    if (beach) {
+      for (const { x, y, index } of this.island.beach) beach.putTileAt(index, x, y);
+      beach.setDepth(2.5);
+    }
     this.ground = ground;
   }
 
@@ -336,6 +348,17 @@ export class IslandScene extends Phaser.Scene {
       if (prop.key === "sailboat") {
         sprite.setDepth(3);
         this.boat = { sprite, waterline: prop.y };
+        // One slack line from the right bollard to the stern, behind walkers.
+        const postX = (PIER.headTo + 0.5) * TILE_SIZE;
+        const postY = (PIER.endY + 1) * TILE_SIZE - 9;
+        const span = prop.x - 62 - postX;
+        const rope = this.add.graphics().setDepth(postY + 9);
+        for (let i = 0; i <= span; i++) {
+          const t = i / span;
+          const y = Math.round(postY + (prop.y - 28 - postY) * t + 29 * t * (1 - t));
+          rope.fillStyle(0x482f25).fillRect(postX + i, y, 1, 3);
+          rope.fillStyle(0xdcb574).fillRect(postX + i, y + 1, 1, 1);
+        }
       }
     }
 
@@ -574,7 +597,7 @@ export class IslandScene extends Phaser.Scene {
     const y = this.player.y;
     // Integrate exponential acceleration exactly over the frame. Releasing
     // the controls brakes faster than starting, with under 3px of coast.
-    const tau = direction.x || direction.y ? 40 : 22;
+    const tau = direction.x || direction.y ? 34 : 18;
     const response = this.reduceMotion ? 1 : -Math.expm1(-delta / tau);
     for (const axis of ["x", "y"] as const) {
       const target = direction[axis] * SPEED;
@@ -678,7 +701,7 @@ export class IslandScene extends Phaser.Scene {
       this.player.setFlipX(false);
       return;
     }
-    const frame = this.moving ? Math.floor(this.stride / 12) : 0;
+    const frame = this.moving ? Math.floor(this.stride / (this.facing === "side" ? 12 : 6)) : 0;
     const key = `hero-${this.facing}-${frame}`;
     if (this.player.texture.key !== key) this.player.setTexture(key);
     this.player.setFlipX(this.facing === "side" && this.faceLeft);
@@ -689,7 +712,7 @@ export class IslandScene extends Phaser.Scene {
     this.waterClock += delta;
 
     if (this.waterClock < WATER_FRAME_MS) return;
-    this.waterClock -= WATER_FRAME_MS;
+    this.waterClock %= WATER_FRAME_MS;
     this.waterFrame = (this.waterFrame + 1) % WATER_FRAMES;
     for (const { tile, base, offset } of this.washTiles) {
       tile.index = base + ((this.waterFrame + offset) % WATER_FRAMES) * 16;

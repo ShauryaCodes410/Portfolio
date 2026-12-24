@@ -1,9 +1,10 @@
 import { MAP_COLS, MAP_ROWS, TILE_SIZE } from "../constants";
 import { BUILDINGS } from "../render/artMetrics";
 import type { Anchor, Block, Effect, IslandData, Prop, Terrain, WaterCell, WorldFrame } from "../types";
-import { Tile, WATER_FRAMES } from "../render/tiles";
+import { SEA_BEND, ESTUARY, BEACH_MIXED, mixedJunctions, BEACH_DIRT, BEACH_GRASS, BEACH_SURF, Tile, WATER_FRAMES } from "../render/tiles";
 import { hash, valueNoise } from "./hash";
 import {
+  CHEST_TILE,
   CLEARING,
   FOREST,
   LANDMARKS,
@@ -31,8 +32,9 @@ const PATH_RADIUS = 1.05;
 const STREAM_RADIUS = 1.12;
 const ANCHOR_RADIUS = 26;
 // The entire 154 × 104 sprite must clear the walkable beach, including the sails.
-const BERTH = { x: (PIER.headTo + 7) * TILE_SIZE, y: (PIER.endY + 2) * TILE_SIZE - 2 };
+const BERTH = { x: (PIER.headTo + 1) * TILE_SIZE + 77 + 5, y: (PIER.endY + 2) * TILE_SIZE - 10 };
 
+const RIVER_MOUTH = 36;
 const WALKABLE = new Set<Terrain>(["sand", "grass", "dirt", "stone", "summit", "bridge", "dock"]);
 
 interface Rect {
@@ -70,6 +72,22 @@ export function buildIsland(): IslandData {
       }
     }
   }
+  // Keep sand on the waterline and the full ramp approach on dirt.
+  const shoreY = PIER.startY - 2;
+  terrain[shoreY + 1][PIER.headTo] = "sand";
+  for (let x = PIER.x + 1; x <= PIER.headTo + 2; x++) {
+    const bend = x > PIER.headTo;
+    if (bend) terrain[shoreY][x] = "sand";
+    terrain[shoreY - (bend ? 2 : 1)][x] = "dirt";
+  }
+  // Sand wraps around the east bank where the stream widens.
+  terrain[RIVER_MOUTH][31] = "sand";
+  // The mouth shares the ocean's foam and water.
+  for (let y = RIVER_MOUTH; y < MAP_ROWS; y++) {
+    for (let x = 0; x < MAP_COLS; x++) {
+      if (terrain[y][x] === "pond") terrain[y][x] = "shallow";
+    }
+  }
   // Keep the shoreline behind the ridge below the gaps between peaks.
   for (let y = 4; y <= 6; y++) {
     for (let x = PEAK.x - 6; x <= PEAK.x + 6; x++) terrain[y][x] = 'shallow';
@@ -101,6 +119,15 @@ export function buildIsland(): IslandData {
   }
 
   const blocks: Block[] = [];
+  // The two-row river crossing has six-pixel rails along its outer edges.
+  const crossing = STREAM[3];
+  for (let x = crossing.x - 2; x <= crossing.x + 2; x++) {
+    for (const row of [0, 1]) {
+      const y = crossing.y + row;
+      if (terrain[y][x] !== "bridge") continue;
+      blocks.push({ x: x * TILE_SIZE, y: y * TILE_SIZE + (row ? TILE_SIZE - 6 : 0), w: TILE_SIZE, h: 6 });
+    }
+  }
   const props: Prop[] = [];
   const effects: Effect[] = [];
   placeSummit(props, blocks, walkable);
@@ -114,7 +141,17 @@ export function buildIsland(): IslandData {
   tryProp(terrain, props, blocks, "bench", 22, 21, { dx: -12, dy: -5, w: 24, h: 5 });
   tryDecor(terrain, props, "reed", 24, 21);
   tryDecor(terrain, props, "reed", 18, 24);
+  for (const [x, y] of [[40, 28], [42, 30], [32, 24], [34, 26]]) {
+    tryDecor(terrain, props, "wildflowers", x, y);
+  }
   scatterNature(terrain, thicket, props, blocks);
+  // Leave the path to Home clear and keep the shells above the surf.
+  for (const [x, y, key] of [
+    [9, 29, "shell"], [10, 31, "starfish"], [11, 33, "shell"],
+    [13, 35, "starfish"], [16, 35, "shell"], [18, 36, "shell"], [21, 36, "starfish"],
+  ] as const) {
+    if (terrain[y][x] === "sand") props.push({ ...propAt(key, x, y, false), y: y * TILE_SIZE + 11 });
+  }
 
   const anchors = buildAnchors();
   const spawn = {
@@ -125,7 +162,7 @@ export function buildIsland(): IslandData {
 
   assertReachable(walkable, blocks, anchors);
 
-  return { ground, foam, walkable, blocks, props, anchors, water, effects, spawn, frame };
+  return { ground, beach: beachEdges(terrain), foam, walkable, blocks, props, anchors, water, effects, spawn, frame };
 }
 
 /** Tight bounds around land and buildings, plus a little water so the shore is not flush with the view. */
@@ -448,6 +485,7 @@ function paintCell(cell: Terrain, x: number, y: number, terrain: Terrain[][], th
     case "shallow":
       return animated(Tile.shallow, x, y);
     case "pond":
+      if (y >= RIVER_MOUTH - 2) return animated(ESTUARY + (y - RIVER_MOUTH + 2) * WATER_FRAMES, x, y);
       return animated(Tile.pond, x, y);
     case "sand": {
       const roll = hash(x, y, 4);
@@ -562,6 +600,36 @@ function dockTile(terrain: Terrain[][], x: number, y: number): number {
   if (left) return Tile.dockL;
   if (right) return Tile.dockR;
   return Tile.dockC;
+}
+
+// Bits in reading order mark the four sand quadrants around each vertex.
+function beachEdges(terrain: Terrain[][]): IslandData["beach"] {
+  const edges: IslandData["beach"] = [];
+  for (let y = 1; y < MAP_ROWS; y++) {
+    for (let x = 1; x < MAP_COLS; x++) {
+      const cells = [terrain[y-1][x-1], terrain[y-1][x], terrain[y][x-1], terrain[y][x]];
+      if (cells.every(t => t === "shallow" || t === "deep")) {
+        const sea = cells.reduce((bits, t, i) => t === "shallow" ? bits | (1 << i) : bits, 0);
+        if ([1, 2, 4, 8, 7, 11, 13, 14].includes(sea)) edges.push({ x, y, index: SEA_BEND + sea });
+        continue;
+      }
+      const mask = cells.reduce((bits, cell, i) => cell === "sand" ? bits | (1 << i) : bits, 0);
+      if (!mask || mask === 15) continue;
+      const neighbor = cells.find(cell => cell !== "sand");
+      if (neighbor !== "shallow" && neighbor !== "grass" && neighbor !== "dirt") continue;
+      if (!cells.every(cell => cell === "sand" || cell === neighbor)) {
+        const variant = mixedJunctions.findIndex(pattern => pattern.every((cell, i) => cell === cells[i]));
+        if (variant >= 0) edges.push({ x, y, index: BEACH_MIXED + variant });
+        continue;
+      }
+      if (mask === 6 || mask === 9) continue;
+      const surf = neighbor === "shallow";
+      // Leave straight runs of moving foam unobstructed.
+      if (surf && [3, 5, 10, 12].includes(mask)) continue;
+      edges.push({ x, y, index: (surf ? BEACH_SURF : neighbor === "dirt" ? BEACH_DIRT : BEACH_GRASS) + mask });
+    }
+  }
+  return edges;
 }
 
 /** Shore foam on shallows, grassy banks on the pond, and posts under the pier end. */
@@ -763,6 +831,7 @@ const PINE_TRUNK: Rect = { dx: -4, dy: -13, w: 8, h: 11 };
 
 function scatterNature(terrain: Terrain[][], thicket: boolean[][], props: Prop[], blocks: Block[]): void {
   const used = grid(false);
+  used[CHEST_TILE.y][CHEST_TILE.x] = true;
   for (const prop of props) {
     const tx = Math.floor(prop.x / TILE_SIZE);
     const ty = Math.floor((prop.y - 1) / TILE_SIZE);
@@ -781,7 +850,7 @@ function scatterNature(terrain: Terrain[][], thicket: boolean[][], props: Prop[]
     for (let x = 1; x < MAP_COLS - 1; x += 1) {
       if (used[y][x] || thicket[y][x] || inClearing(x, y)) continue;
       const cell = terrain[y][x];
-      if (cell === "pond" && hash(x, y, 11) < 0.26 && !touches(terrain, x, y, (t) => t === "bridge")) {
+      if (cell === "pond" && y < RIVER_MOUTH - 2 && hash(x, y, 11) < 0.26 && !touches(terrain, x, y, (t) => t === "bridge")) {
         props.push(propAt("lily", x, y, hash(x, y, 12) < 0.5));
         continue;
       }
@@ -798,9 +867,11 @@ function scatterNature(terrain: Terrain[][], thicket: boolean[][], props: Prop[]
 
       // Keep the inland palm at the grassy edge of the south beach.
       if (cell === "sand" || (cell === "grass" && x === 25 && y === 35)) {
-        if (nearPier(x, y) || touchesPath(terrain, x, y)) continue;
+        const westPalm = x === 9 && y === 30;
+        if (x === 24 && y === 36) continue;
+        if (!westPalm && (nearPier(x, y) || touchesPath(terrain, x, y))) continue;
         const eastCoastPalm = (x === 63 && y === 24) || (x === 62 && y === 31);
-        if (eastCoastPalm || hash(x, y, 16) < 0.06) {
+        if (westPalm || eastCoastPalm || hash(x, y, 16) < 0.06) {
           const flip = hash(x, y, 17) < 0.5;
           // The curved palm trunk is offset from the sprite centre.
           pushProp(props, blocks, "palm", x, y, { dx: flip ? -1 : -6, dy: -13, w: 7, h: 11 }, flip);
@@ -876,10 +947,10 @@ export function nearbyAnchor(island: IslandData, x: number, y: number): Anchor |
       if (tile === Tile.dockL || tile === Tile.dockR || tile === Tile.dockC || tile === Tile.dockLR) return anchor;
       continue;
     }
-    const distance = Math.hypot(x - anchor.x, y - anchor.y);
-    if (distance <= anchor.radius && distance < best) {
+    const distanceSquared = (x - anchor.x) ** 2 + (y - anchor.y) ** 2;
+    if (distanceSquared <= anchor.radius ** 2 && distanceSquared < best) {
       nearest = anchor;
-      best = distance;
+      best = distanceSquared;
     }
   }
   return nearest;
